@@ -133,7 +133,7 @@ This is a system design problem, not just a prompting problem. Every decision be
 | Decision | Choice | Tradeoff |
 |---|---|---|
 | Temperature | `0.0` | Consistency over creativity — same input produces near-identical output, critical for a compiler-like system |
-| Model | Llama 3.3 70B via Groq | Strong JSON instruction-following, free tier, ~2–4s per call — GPT-4o would be faster but costs ~$0.08/request |
+| Model | openai/gpt-oss-120b | Strong JSON instruction-following, free tier, ~2–4s per call — GPT-4o would be faster but costs ~$0.08/request |
 | LLM calls per request | 6 total | Stage 1 + Stage 2 + 4× Stage 3 — more calls = more consistency but higher latency and token cost |
 | Delay between Stage 3 calls | 5s sleep | Prevents Groq TPM rate limit (12k tokens/min) — costs 15s latency but avoids failed runs |
 | Repair attempts | Max 3 passes | Beyond 3 = diminishing returns + significant latency added; most issues resolve in pass 1 |
