@@ -39,13 +39,15 @@ def call_llm(system_prompt: str, user_prompt: str, temperature: float = 0.0) -> 
         try:
             client = Groq(api_key=API_KEYS[current_key_index])
             response = client.chat.completions.create(
-                model="llama-3.3-70b-versatile",
+                model=os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"),
                 messages=[
                     {"role": "system", "content": system_prompt},
                     {"role": "user",   "content": user_prompt}
                 ],
                 temperature=temperature,
                 max_tokens=4096,
+                response_format={"type": "json_object"},
+                extra_body={"reasoning_effort": "low"},
             )
             return response.choices[0].message.content
 
