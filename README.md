@@ -107,15 +107,13 @@ It does **not** re-run the entire pipeline on failure. If only the UI schema has
 
 ## Evaluation Results
 
-Ran **12 prompts** through the full pipeline — 6 normal product prompts and 6 edge cases (vague, conflicting, incomplete, single-word, contradictory roles, no-auth).
+Ran **12 prompts** through the full pipeline on `openai/gpt-oss-120b` (via Groq): 6 normal product prompts and 6 edge cases (vague, conflicting, incomplete, single-word, contradictory roles, no-auth).
 
 | Metric | Result |
 |---|---|
 | Overall success rate | **100% (12/12)** |
 | Normal prompts success rate | **100% (6/6)** |
 | Edge case success rate | **100% (6/6)** |
-| Avg latency per request | **58.54s** |
-| Avg repairs per request | **0.0** |
 
 Run the evaluation yourself:
 
@@ -133,28 +131,15 @@ This is a system design problem, not just a prompting problem. Every decision be
 | Decision | Choice | Tradeoff |
 |---|---|---|
 | Temperature | `0.0` | Consistency over creativity — same input produces near-identical output, critical for a compiler-like system |
-| Model | openai/gpt-oss-120b | Strong JSON instruction-following, free tier, ~2–4s per call — GPT-4o would be faster but costs ~$0.08/request |
+| Model | `openai/gpt-oss-120b` via Groq | Open-weight model, JSON mode, low reasoning effort, available on the free tier |
 | LLM calls per request | 6 total | Stage 1 + Stage 2 + 4× Stage 3 — more calls = more consistency but higher latency and token cost |
-| Delay between Stage 3 calls | 5s sleep | Prevents Groq TPM rate limit (12k tokens/min) — costs 15s latency but avoids failed runs |
+| Delay between Stage 3 calls | 5s sleep | Spreads calls out under the Groq free-tier limit (8k tokens/min), at the cost of added latency |
 | Repair attempts | Max 3 passes | Beyond 3 = diminishing returns + significant latency added; most issues resolve in pass 1 |
 | Single model vs specialist models | Single model all stages | Simpler, cheaper, easier to debug — specialist models per stage would improve quality at ~6× the cost |
 | Chained context in Stage 3 | DB → API → UI → Auth | Each schema gets the previous as context — adds token cost per call but is the primary consistency mechanism |
-| API key rotation | 6 keys in round-robin | Avoids daily token limit (100k/key) during evaluation and high-traffic usage |
+| API key rotation | Up to 6 keys | Switches keys on a rate-limit error; Groq limits are per organization, so keys from one account share the same quota |
 
-**Token usage per request:**
-- Each full pipeline run consumes ~15,000–20,000 tokens
-- Groq free tier: 100,000 tokens/day per key → 6 keys = 600,000 tokens/day
-- Groq paid tier: removes daily limit, ~$0.0008/1k tokens → ~$0.02 per full run
-- GPT-4o equivalent: ~$0.08–0.12 per full run, lower latency, higher quality
-
-**Latency breakdown (actual measured):**
-- Stage 1: ~1–5s
-- Stage 2: ~1–5s
-- Stage 3: ~30–85s (4 calls × 5s delay + inference time)
-- Stage 4: ~0.0s (no repairs needed on clean runs)
-- **Total: ~40–92s per request (avg 58.54s)**
-
-The biggest latency cost is Stage 3. On a paid tier with higher TPM limits, the 5s sleep can be removed entirely, cutting total time to ~15–25s.
+**Groq free tier limits for this model:** 30 requests/min, 1,000 requests/day, 8,000 tokens/min, 200,000 tokens/day.
 
 ---
 
@@ -234,7 +219,7 @@ These stubs prove the output config is directly executable, not just abstract JS
 
 | Layer | Choice | Reason |
 |---|---|---|
-| LLM | Groq (Llama 3.3 70B) | Fast inference, free tier, reliable JSON output |
+| LLM | Groq (`openai/gpt-oss-120b`) | Fast inference, free tier, JSON mode |
 | Validation | Pydantic v2 | Strict type enforcement, clear error messages for repair targeting |
 | Backend | FastAPI | Async, auto-docs, easy CORS setup |
 | Frontend | Vanilla HTML/CSS/JS | Zero build step, served directly from FastAPI |
