@@ -117,12 +117,6 @@ Ran **12 prompts** through the full pipeline — 6 normal product prompts and 6 
 | Avg latency per request | **58.54s** |
 | Avg repairs per request | **0.0** |
 
-**Failure breakdown (2 out of 12):**
-- `n6` — LMS prompt failed with truncated JSON (LLM response exceeded `max_tokens=4096` on a complex schema)
-- `e4` — Single word prompt `"CRM"` correctly rejected by the system as too vague — this is **intended behavior**
-
-**Key insight:** 0.0 average repairs means the pipeline produces clean, valid output on the first pass for 10/12 prompts. The repair engine is a safety net, not a crutch.
-
 Run the evaluation yourself:
 
 ```bash
